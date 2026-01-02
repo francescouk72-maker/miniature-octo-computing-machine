@@ -91,7 +91,27 @@ class CustomerResponse(CustomerBase):
     created_at: str
     updated_at: str
 
-# Service Models
+# Service Catalog Models (predefined services)
+class ServiceCatalogBase(BaseModel):
+    name: str
+    description: Optional[str] = None
+    default_price: Optional[float] = None
+
+class ServiceCatalogCreate(ServiceCatalogBase):
+    pass
+
+class ServiceCatalogUpdate(BaseModel):
+    name: Optional[str] = None
+    description: Optional[str] = None
+    default_price: Optional[float] = None
+
+class ServiceCatalogResponse(ServiceCatalogBase):
+    model_config = ConfigDict(extra="ignore")
+    id: str
+    user_id: str
+    created_at: str
+
+# Service Models (customer-specific services)
 class ServiceBase(BaseModel):
     name: str
     description: Optional[str] = None
@@ -100,6 +120,7 @@ class ServiceBase(BaseModel):
     recurring: bool = False
     recurring_months: Optional[int] = None  # e.g., 12 for yearly
     status: str = "pending"  # pending, paid, overdue
+    catalog_id: Optional[str] = None  # link to catalog
 
 class ServiceCreate(ServiceBase):
     customer_id: str
@@ -112,6 +133,7 @@ class ServiceUpdate(BaseModel):
     recurring: Optional[bool] = None
     recurring_months: Optional[int] = None
     status: Optional[str] = None
+    catalog_id: Optional[str] = None
 
 class ServiceResponse(ServiceBase):
     model_config = ConfigDict(extra="ignore")
@@ -287,6 +309,70 @@ async def delete_customer(customer_id: str, current_user: dict = Depends(get_cur
     
     return {"message": "Cliente eliminato con successo"}
 
+# ==================== SERVICE CATALOG ROUTES ====================
+
+@api_router.post("/catalog", response_model=ServiceCatalogResponse)
+async def create_catalog_service(service: ServiceCatalogCreate, current_user: dict = Depends(get_current_user)):
+    service_id = str(uuid.uuid4())
+    now = datetime.now(timezone.utc).isoformat()
+    
+    service_doc = {
+        "id": service_id,
+        "user_id": current_user["id"],
+        **service.model_dump(),
+        "created_at": now
+    }
+    
+    await db.service_catalog.insert_one(service_doc)
+    return ServiceCatalogResponse(**{k: v for k, v in service_doc.items() if k != "_id"})
+
+@api_router.get("/catalog", response_model=List[ServiceCatalogResponse])
+async def get_catalog_services(current_user: dict = Depends(get_current_user)):
+    services = await db.service_catalog.find(
+        {"user_id": current_user["id"]},
+        {"_id": 0}
+    ).sort("name", 1).to_list(1000)
+    return [ServiceCatalogResponse(**s) for s in services]
+
+@api_router.get("/catalog/{service_id}", response_model=ServiceCatalogResponse)
+async def get_catalog_service(service_id: str, current_user: dict = Depends(get_current_user)):
+    service = await db.service_catalog.find_one(
+        {"id": service_id, "user_id": current_user["id"]},
+        {"_id": 0}
+    )
+    if not service:
+        raise HTTPException(status_code=404, detail="Servizio non trovato")
+    return ServiceCatalogResponse(**service)
+
+@api_router.put("/catalog/{service_id}", response_model=ServiceCatalogResponse)
+async def update_catalog_service(service_id: str, update: ServiceCatalogUpdate, current_user: dict = Depends(get_current_user)):
+    service = await db.service_catalog.find_one(
+        {"id": service_id, "user_id": current_user["id"]}
+    )
+    if not service:
+        raise HTTPException(status_code=404, detail="Servizio non trovato")
+    
+    update_data = {k: v for k, v in update.model_dump().items() if v is not None}
+    
+    await db.service_catalog.update_one(
+        {"id": service_id},
+        {"$set": update_data}
+    )
+    
+    updated = await db.service_catalog.find_one({"id": service_id}, {"_id": 0})
+    return ServiceCatalogResponse(**updated)
+
+@api_router.delete("/catalog/{service_id}")
+async def delete_catalog_service(service_id: str, current_user: dict = Depends(get_current_user)):
+    service = await db.service_catalog.find_one(
+        {"id": service_id, "user_id": current_user["id"]}
+    )
+    if not service:
+        raise HTTPException(status_code=404, detail="Servizio non trovato")
+    
+    await db.service_catalog.delete_one({"id": service_id})
+    return {"message": "Servizio eliminato con successo"}
+
 # ==================== SERVICE ROUTES ====================
 
 @api_router.post("/services", response_model=ServiceResponse)
@@ -438,6 +524,53 @@ async def get_dashboard_stats(current_user: dict = Depends(get_current_user)):
         "pending_amount": pending_amount,
         "overdue_count": overdue_count,
         "expiring_soon": expiring_soon
+    }
+
+@api_router.get("/calendar/monthly")
+async def get_monthly_calendar(year: int, month: int, current_user: dict = Depends(get_current_user)):
+    """Get calendar data for monthly matrix view"""
+    from calendar import monthrange
+    
+    # Get all customers
+    customers = await db.customers.find(
+        {"user_id": current_user["id"]},
+        {"_id": 0}
+    ).sort("name", 1).to_list(1000)
+    
+    # Get all services for this month
+    first_day = f"{year}-{month:02d}-01"
+    last_day_num = monthrange(year, month)[1]
+    last_day = f"{year}-{month:02d}-{last_day_num:02d}"
+    
+    services = await db.services.find(
+        {
+            "user_id": current_user["id"],
+            "due_date": {"$gte": first_day, "$lte": last_day}
+        },
+        {"_id": 0}
+    ).to_list(1000)
+    
+    # Build matrix data: customer_id -> day -> services
+    matrix = {}
+    for customer in customers:
+        matrix[customer["id"]] = {
+            "customer": customer,
+            "days": {}
+        }
+    
+    for service in services:
+        customer_id = service["customer_id"]
+        if customer_id in matrix:
+            day = int(service["due_date"][8:10])  # Extract day from YYYY-MM-DD
+            if day not in matrix[customer_id]["days"]:
+                matrix[customer_id]["days"][day] = []
+            matrix[customer_id]["days"][day].append(service)
+    
+    return {
+        "year": year,
+        "month": month,
+        "days_in_month": last_day_num,
+        "customers": list(matrix.values())
     }
 
 # ==================== TEMPLATE GENERATOR ====================
