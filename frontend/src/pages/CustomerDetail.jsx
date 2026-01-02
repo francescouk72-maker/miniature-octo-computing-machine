@@ -273,6 +273,17 @@ export const CustomerDetail = () => {
                 <span>{customer.phone}</span>
               </div>
             )}
+            {customer.website && (
+              <div className="flex items-center gap-3 text-sm">
+                <Globe className="h-4 w-4 text-muted-foreground" />
+                <a href={customer.website.startsWith('http') ? customer.website : `https://${customer.website}`} 
+                   target="_blank" 
+                   rel="noopener noreferrer"
+                   className="text-primary hover:underline">
+                  {customer.website}
+                </a>
+              </div>
+            )}
             {(customer.address || customer.city) && (
               <div className="flex items-start gap-3 text-sm">
                 <MapPin className="h-4 w-4 text-muted-foreground mt-0.5" />
