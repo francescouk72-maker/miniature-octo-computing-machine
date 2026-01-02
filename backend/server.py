@@ -338,6 +338,51 @@ async def delete_customer(customer_id: str, current_user: dict = Depends(get_cur
     
     return {"message": "Cliente eliminato con successo"}
 
+# ==================== COMPANY ROUTES ====================
+
+@api_router.get("/company", response_model=Optional[CompanyResponse])
+async def get_company(current_user: dict = Depends(get_current_user)):
+    """Get user's company info"""
+    company = await db.companies.find_one(
+        {"user_id": current_user["id"]},
+        {"_id": 0}
+    )
+    if not company:
+        return None
+    return CompanyResponse(**company)
+
+@api_router.put("/company", response_model=CompanyResponse)
+async def update_company(company_data: CompanyUpdate, current_user: dict = Depends(get_current_user)):
+    """Create or update user's company info"""
+    existing = await db.companies.find_one({"user_id": current_user["id"]})
+    now = datetime.now(timezone.utc).isoformat()
+    
+    if existing:
+        # Update existing
+        update_data = {k: v for k, v in company_data.model_dump().items() if v is not None}
+        update_data["updated_at"] = now
+        
+        await db.companies.update_one(
+            {"user_id": current_user["id"]},
+            {"$set": update_data}
+        )
+        
+        updated = await db.companies.find_one({"user_id": current_user["id"]}, {"_id": 0})
+        return CompanyResponse(**updated)
+    else:
+        # Create new
+        company_id = str(uuid.uuid4())
+        company_doc = {
+            "id": company_id,
+            "user_id": current_user["id"],
+            **company_data.model_dump(),
+            "created_at": now,
+            "updated_at": now
+        }
+        
+        await db.companies.insert_one(company_doc)
+        return CompanyResponse(**{k: v for k, v in company_doc.items() if k != "_id"})
+
 # ==================== SERVICE CATALOG ROUTES ====================
 
 @api_router.post("/catalog", response_model=ServiceCatalogResponse)
