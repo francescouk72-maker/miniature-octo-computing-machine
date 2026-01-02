@@ -10,7 +10,8 @@ import {
   Menu,
   X,
   Calendar,
-  ChevronRight
+  ChevronRight,
+  Package
 } from 'lucide-react';
 import { Button } from './ui/button';
 import { ScrollArea } from './ui/scroll-area';
@@ -18,6 +19,7 @@ import { ScrollArea } from './ui/scroll-area';
 const navItems = [
   { path: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
   { path: '/clienti', icon: Users, label: 'Clienti' },
+  { path: '/servizi', icon: Package, label: 'Catalogo Servizi' },
   { path: '/scadenze', icon: Calendar, label: 'Scadenze' },
   { path: '/alerts', icon: Bell, label: 'Avvisi' },
   { path: '/template', icon: FileText, label: 'Template' },
