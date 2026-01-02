@@ -13,6 +13,7 @@ import { Customers } from "./pages/Customers";
 import { CustomerForm } from "./pages/CustomerForm";
 import { CustomerDetail } from "./pages/CustomerDetail";
 import { ServiceCatalog } from "./pages/ServiceCatalog";
+import { CompanySettings } from "./pages/CompanySettings";
 import { Alerts } from "./pages/Alerts";
 import { Template } from "./pages/Template";
 import { Deadlines } from "./pages/Deadlines";
@@ -119,6 +120,12 @@ function AppRoutes() {
       <Route path="/template" element={
         <ProtectedRoute>
           <Template />
+        </ProtectedRoute>
+      } />
+      
+      <Route path="/impostazioni" element={
+        <ProtectedRoute>
+          <CompanySettings />
         </ProtectedRoute>
       } />
       
