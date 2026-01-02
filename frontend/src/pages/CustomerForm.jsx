@@ -25,6 +25,7 @@ export const CustomerForm = () => {
     cap: '',
     piva: '',
     codice_fiscale: '',
+    website: '',
     notes: ''
   });
 
@@ -47,6 +48,7 @@ export const CustomerForm = () => {
         cap: res.data.cap || '',
         piva: res.data.piva || '',
         codice_fiscale: res.data.codice_fiscale || '',
+        website: res.data.website || '',
         notes: res.data.notes || ''
       });
     } catch (error) {
