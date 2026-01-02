@@ -40,6 +40,15 @@ export const authAPI = {
   me: () => api.get('/auth/me'),
 };
 
+// Catalog API
+export const catalogAPI = {
+  getAll: () => api.get('/catalog'),
+  getOne: (id) => api.get(`/catalog/${id}`),
+  create: (data) => api.post('/catalog', data),
+  update: (id, data) => api.put(`/catalog/${id}`, data),
+  delete: (id) => api.delete(`/catalog/${id}`),
+};
+
 // Customers API
 export const customersAPI = {
   getAll: () => api.get('/customers'),
@@ -66,6 +75,7 @@ export const alertsAPI = {
 // Dashboard API
 export const dashboardAPI = {
   getStats: () => api.get('/dashboard/stats'),
+  getMonthlyCalendar: (year, month) => api.get(`/calendar/monthly?year=${year}&month=${month}`),
 };
 
 // Template API
