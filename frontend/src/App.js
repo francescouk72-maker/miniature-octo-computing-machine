@@ -12,7 +12,7 @@ import { Dashboard } from "./pages/Dashboard";
 import { Customers } from "./pages/Customers";
 import { CustomerForm } from "./pages/CustomerForm";
 import { CustomerDetail } from "./pages/CustomerDetail";
-import { ServiceForm } from "./pages/ServiceForm";
+import { ServiceCatalog } from "./pages/ServiceCatalog";
 import { Alerts } from "./pages/Alerts";
 import { Template } from "./pages/Template";
 import { Deadlines } from "./pages/Deadlines";
@@ -97,14 +97,10 @@ function AppRoutes() {
           <CustomerForm />
         </ProtectedRoute>
       } />
-      <Route path="/clienti/:customerId/servizio/nuovo" element={
+      
+      <Route path="/servizi" element={
         <ProtectedRoute>
-          <ServiceForm />
-        </ProtectedRoute>
-      } />
-      <Route path="/clienti/:customerId/servizio/:serviceId/modifica" element={
-        <ProtectedRoute>
-          <ServiceForm />
+          <ServiceCatalog />
         </ProtectedRoute>
       } />
       
