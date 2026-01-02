@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { customersAPI, templateAPI } from '../lib/api';
+import { customersAPI, templateAPI, companyAPI } from '../lib/api';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { Button } from '../components/ui/button';
 import { Textarea } from '../components/ui/textarea';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
 import {
   Select,
   SelectContent,
@@ -18,7 +19,10 @@ import {
   User,
   Euro,
   Loader2,
-  CheckCircle
+  CheckCircle,
+  Building2,
+  Code,
+  AlignLeft
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -27,14 +31,16 @@ export const Template = () => {
   const preselectedCustomer = searchParams.get('customer');
   
   const [customers, setCustomers] = useState([]);
+  const [company, setCompany] = useState(null);
   const [selectedCustomer, setSelectedCustomer] = useState(preselectedCustomer || '');
   const [template, setTemplate] = useState(null);
   const [loading, setLoading] = useState(false);
   const [loadingCustomers, setLoadingCustomers] = useState(true);
   const [copied, setCopied] = useState(false);
+  const [activeTab, setActiveTab] = useState('text');
 
   useEffect(() => {
-    loadCustomers();
+    loadInitialData();
   }, []);
 
   useEffect(() => {
@@ -45,12 +51,16 @@ export const Template = () => {
     }
   }, [selectedCustomer]);
 
-  const loadCustomers = async () => {
+  const loadInitialData = async () => {
     try {
-      const res = await customersAPI.getAll();
-      setCustomers(res.data);
+      const [customersRes, companyRes] = await Promise.all([
+        customersAPI.getAll(),
+        companyAPI.get()
+      ]);
+      setCustomers(customersRes.data);
+      setCompany(companyRes.data);
     } catch (error) {
-      toast.error('Errore nel caricamento clienti');
+      toast.error('Errore nel caricamento');
     } finally {
       setLoadingCustomers(false);
     }
@@ -71,11 +81,9 @@ export const Template = () => {
     }
   };
 
-  const copyToClipboard = async () => {
-    if (!template) return;
-    
+  const copyToClipboard = async (content) => {
     try {
-      await navigator.clipboard.writeText(template.template_text);
+      await navigator.clipboard.writeText(content);
       setCopied(true);
       toast.success('Template copiato!');
       setTimeout(() => setCopied(false), 2000);
@@ -84,14 +92,17 @@ export const Template = () => {
     }
   };
 
-  const downloadTemplate = () => {
+  const downloadTemplate = (content, type) => {
     if (!template) return;
     
-    const blob = new Blob([template.template_text], { type: 'text/plain' });
+    const extension = type === 'html' ? 'html' : 'txt';
+    const mimeType = type === 'html' ? 'text/html' : 'text/plain';
+    
+    const blob = new Blob([content], { type: mimeType });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `template_${template.customer_name.replace(/\s+/g, '_')}.txt`;
+    a.download = `sollecito_${template.customer_name.replace(/\s+/g, '_')}.${extension}`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -107,6 +118,23 @@ export const Template = () => {
           Genera template di sollecito per i tuoi clienti
         </p>
       </div>
+
+      {/* Company Info Alert */}
+      {!company && (
+        <Card className="border-yellow-500/50 bg-yellow-500/5">
+          <CardContent className="p-4">
+            <div className="flex items-center gap-3">
+              <Building2 className="h-5 w-5 text-yellow-500" />
+              <div>
+                <p className="font-medium text-yellow-500">Dati azienda non configurati</p>
+                <p className="text-sm text-muted-foreground">
+                  Configura i dati della tua azienda nelle <a href="/impostazioni" className="text-primary hover:underline">Impostazioni</a> per includerli nei template.
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Customer Selection */}
@@ -140,6 +168,30 @@ export const Template = () => {
                 Nessun cliente disponibile
               </p>
             )}
+
+            {/* Company Preview */}
+            {company && (
+              <div className="mt-6 p-4 rounded-lg bg-secondary/30 border border-border">
+                <p className="text-xs uppercase tracking-widest text-muted-foreground mb-2">Intestazione</p>
+                <div className="space-y-1">
+                  {company.logo_url && (
+                    <img src={company.logo_url} alt="Logo" className="h-8 mb-2" />
+                  )}
+                  <p className="font-semibold">{company.name}</p>
+                  {company.address && <p className="text-xs text-muted-foreground">{company.address}</p>}
+                  {company.city && <p className="text-xs text-muted-foreground">{company.cap} {company.city}</p>}
+                  {(company.phone || company.mobile) && (
+                    <p className="text-xs text-muted-foreground">
+                      {company.phone && `Tel: ${company.phone}`}
+                      {company.phone && company.mobile && ' | '}
+                      {company.mobile && `Cell: ${company.mobile}`}
+                    </p>
+                  )}
+                  {company.email && <p className="text-xs text-muted-foreground">{company.email}</p>}
+                  {company.website && <p className="text-xs text-muted-foreground">{company.website}</p>}
+                </div>
+              </div>
+            )}
           </CardContent>
         </Card>
 
@@ -150,38 +202,6 @@ export const Template = () => {
               <FileText className="h-5 w-5 text-primary" />
               Anteprima Template
             </CardTitle>
-            {template && (
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={copyToClipboard}
-                  disabled={copied}
-                  data-testid="copy-template-btn"
-                >
-                  {copied ? (
-                    <>
-                      <CheckCircle className="mr-2 h-4 w-4 text-green-500" />
-                      Copiato!
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="mr-2 h-4 w-4" />
-                      Copia
-                    </>
-                  )}
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={downloadTemplate}
-                  data-testid="download-template-btn"
-                >
-                  <Download className="mr-2 h-4 w-4" />
-                  Scarica
-                </Button>
-              </div>
-            )}
           </CardHeader>
           <CardContent>
             {loading ? (
@@ -245,16 +265,70 @@ export const Template = () => {
                   </div>
                 </div>
 
-                {/* Template Text */}
-                <div className="space-y-2">
-                  <p className="text-xs uppercase tracking-widest text-muted-foreground">Testo Template</p>
-                  <Textarea
-                    value={template.template_text}
-                    readOnly
-                    className="min-h-[300px] font-mono text-sm bg-card"
-                    data-testid="template-text"
-                  />
-                </div>
+                {/* Tabs for Text/HTML */}
+                <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+                  <div className="flex items-center justify-between mb-2">
+                    <TabsList>
+                      <TabsTrigger value="text" className="gap-2">
+                        <AlignLeft className="h-4 w-4" />
+                        Testo
+                      </TabsTrigger>
+                      <TabsTrigger value="html" className="gap-2">
+                        <Code className="h-4 w-4" />
+                        HTML
+                      </TabsTrigger>
+                    </TabsList>
+                    <div className="flex gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => copyToClipboard(activeTab === 'html' ? template.template_html : template.template_text)}
+                        disabled={copied}
+                        data-testid="copy-template-btn"
+                      >
+                        {copied ? (
+                          <>
+                            <CheckCircle className="mr-2 h-4 w-4 text-green-500" />
+                            Copiato!
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="mr-2 h-4 w-4" />
+                            Copia
+                          </>
+                        )}
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => downloadTemplate(activeTab === 'html' ? template.template_html : template.template_text, activeTab)}
+                        data-testid="download-template-btn"
+                      >
+                        <Download className="mr-2 h-4 w-4" />
+                        Scarica
+                      </Button>
+                    </div>
+                  </div>
+
+                  <TabsContent value="text" className="mt-0">
+                    <Textarea
+                      value={template.template_text}
+                      readOnly
+                      className="min-h-[350px] font-mono text-sm bg-card"
+                      data-testid="template-text"
+                    />
+                  </TabsContent>
+
+                  <TabsContent value="html" className="mt-0">
+                    <div className="border rounded-lg overflow-hidden">
+                      <div 
+                        className="p-4 bg-white min-h-[350px]"
+                        dangerouslySetInnerHTML={{ __html: template.template_html }}
+                        data-testid="template-html-preview"
+                      />
+                    </div>
+                  </TabsContent>
+                </Tabs>
               </div>
             ) : null}
           </CardContent>
