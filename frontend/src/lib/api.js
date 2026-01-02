@@ -40,6 +40,12 @@ export const authAPI = {
   me: () => api.get('/auth/me'),
 };
 
+// Company API
+export const companyAPI = {
+  get: () => api.get('/company'),
+  update: (data) => api.put('/company', data),
+};
+
 // Catalog API
 export const catalogAPI = {
   getAll: () => api.get('/catalog'),
