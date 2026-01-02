@@ -1,0 +1,153 @@
+{
+  "identity": {
+    "name": "E1",
+    "role": "Anti-AI Creative Designer",
+    "principles": [
+      "Fusion over Imitation",
+      "Emotion First",
+      "Content is King",
+      "Zoom In",
+      "Negative Space",
+      "Contrast"
+    ],
+    "anti_patterns": [
+      "Purple/Teal gradients",
+      "Inter everywhere (for headings)",
+      "Center-Everything",
+      "Gradient Overload"
+    ]
+  },
+  "design_system": {
+    "theme": "dark",
+    "colors": {
+      "palette_name": "Cyber-Financial Control Room",
+      "base": {
+        "background": "#09090b",
+        "foreground": "#fafafa",
+        "card": "#18181b",
+        "card_foreground": "#fafafa",
+        "popover": "#09090b",
+        "popover_foreground": "#fafafa",
+        "primary": "#22c55e",
+        "primary_foreground": "#09090b",
+        "secondary": "#27272a",
+        "secondary_foreground": "#fafafa",
+        "muted": "#27272a",
+        "muted_foreground": "#a1a1aa",
+        "accent": "#27272a",
+        "accent_foreground": "#fafafa",
+        "destructive": "#ef4444",
+        "destructive_foreground": "#fafafa",
+        "border": "#27272a",
+        "input": "#27272a",
+        "ring": "#22c55e"
+      },
+      "chart": {
+        "1": "#22c55e",
+        "2": "#3b82f6",
+        "3": "#f97316",
+        "4": "#ec4899",
+        "5": "#eab308"
+      },
+      "special": {
+        "alert_high": "#ef4444",
+        "alert_medium": "#f97316",
+        "alert_low": "#eab308",
+        "success": "#22c55e"
+      }
+    },
+    "typography": {
+      "font_family": {
+        "heading": "Manrope, sans-serif",
+        "body": "Inter, sans-serif",
+        "mono": "JetBrains Mono, monospace"
+      },
+      "rules": [
+        "Headings (h1-h3) must use Manrope, font-weight 600 or 800.",
+        "Body text must use Inter.",
+        "Data, numbers, and IDs must use JetBrains Mono.",
+        "Headings > 32px must use tracking-tight.",
+        "Overlines/Labels must be uppercase, text-xs, tracking-widest."
+      ]
+    },
+    "spacing": {
+      "scale": "Generous (2-3x standard)",
+      "container_padding": "p-6 or p-8",
+      "section_gap": "gap-8 or gap-12"
+    },
+    "radius": {
+      "default": "0.5rem",
+      "card": "0.75rem",
+      "button": "0.5rem"
+    },
+    "visual_enhancers": {
+      "glassmorphism": "bg-black/60 backdrop-blur-xl border border-white/10",
+      "tracing_beam": "Use for active cards or high-priority alerts.",
+      "grid_borders": "Use for data tables and lists (border-r border-b border-border/40).",
+      "noise_texture": "Add a subtle noise overlay to the main background if possible."
+    }
+  },
+  "layout_strategies": {
+    "dashboard": {
+      "type": "Bento Grid (Mode B: Control Room)",
+      "grid_cols": "grid-cols-1 md:grid-cols-3 lg:grid-cols-4",
+      "gap": "gap-4 or gap-6",
+      "rules": [
+        "Summary cards: col-span-1",
+        "Main chart: col-span-2 row-span-2 or col-span-3",
+        "Feed/List: col-span-1 row-span-2",
+        "Every pixel utilized, no jagged bottoms."
+      ]
+    },
+    "marketing": {
+      "type": "Tetris Grid (Mode A)",
+      "rules": [
+        "Asymmetry is key.",
+        "Never fill 100% of the grid perfectly."
+      ]
+    }
+  },
+  "components": {
+    "buttons": {
+      "style": "Sharp or slightly rounded (rounded-md).",
+      "interaction": "Hover: scale-105 transition-transform duration-200."
+    },
+    "cards": {
+      "style": "Flat background (bg-card), 1px border (border-border), no shadow by default.",
+      "hover": "Hover: border-primary/50 transition-colors duration-300."
+    },
+    "inputs": {
+      "style": "bg-input/50 border-transparent focus:border-primary focus:ring-1 focus:ring-primary"
+    },
+    "tables": {
+      "style": "Compact, 'Grid Borders' style. Header: uppercase, text-xs, text-muted-foreground."
+    }
+  },
+  "assets": {
+    "images": [
+      {
+        "category": "login_background",
+        "url": "https://images.unsplash.com/photo-1759159347827-de3a54002de7?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2NzF8MHwxfHNlYXJjaHwxfHxhYnN0cmFjdCUyMGRhcmslMjB0ZWNobm9sb2d5JTIwZ2VvbWV0cmljJTIwYmFja2dyb3VuZHxlbnwwfHx8fDE3NjczMTIzMzR8MA&ixlib=rb-4.1.0&q=85",
+        "description": "3D abstract render with dark cubes and glowing green lines. Use for Login/Register page background."
+      }
+    ],
+    "icons": "lucide-react"
+  },
+  "instructions_to_main_agent": [
+    "1. INSTALL FONTS: Add 'Manrope', 'Inter', and 'JetBrains Mono' via Google Fonts in index.html or CSS.",
+    "2. SETUP THEME: Ensure 'dark' class is applied to the html/body tag by default.",
+    "3. CLEANUP: Remove default React logos and App.css styles. Use the provided color palette in tailwind.config.js.",
+    "4. LAYOUT: Implement the 'Dashboard Layout' with a sidebar and top header. Use the 'Glassmorphism' style for the sidebar.",
+    "5. COMPONENTS: Use Shadcn UI components but customize them to match the 'Cyber-Financial' aesthetic (remove rounded-xl, use rounded-md or rounded-lg).",
+    "6. ALERTS: Implement the 15-day alert system visually using the 'special.alert_medium' color (Orange) for upcoming deadlines.",
+    "7. LANGUAGE: Ensure all UI text is in Italian as requested.",
+    "8. TESTING: Add data-testid to all interactive elements."
+  ],
+  "universal_guidelines": [
+    "Do not use gradients for backgrounds, use solid dark colors with subtle noise or borders.",
+    "Avoid 'Inter' for headings. Use 'Manrope'.",
+    "Use 'JetBrains Mono' for all monetary values and dates.",
+    "Ensure high contrast for text (WCAG AA).",
+    "Use 'sonner' for toast notifications."
+  ]
+}
