@@ -11,7 +11,8 @@ import {
   X,
   Calendar,
   ChevronRight,
-  Package
+  Package,
+  Settings
 } from 'lucide-react';
 import { Button } from './ui/button';
 import { ScrollArea } from './ui/scroll-area';
@@ -23,6 +24,7 @@ const navItems = [
   { path: '/scadenze', icon: Calendar, label: 'Scadenze' },
   { path: '/alerts', icon: Bell, label: 'Avvisi' },
   { path: '/template', icon: FileText, label: 'Template' },
+  { path: '/impostazioni', icon: Settings, label: 'Impostazioni' },
 ];
 
 export const Layout = ({ children }) => {
