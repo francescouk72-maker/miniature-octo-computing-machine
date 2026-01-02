@@ -1,34 +1,142 @@
-.App-logo {
-    height: 40vmin;
-    pointer-events: none;
-}
+/* Scadenziario App Styles */
 
-@media (prefers-reduced-motion: no-preference) {
-    .App-logo {
-        animation: App-logo-spin infinite 20s linear;
-    }
-}
-
-.App-header {
-    background-color: #0f0f10;
-    min-height: 100vh;
+/* Layout */
+.app-layout {
     display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    font-size: calc(10px + 2vmin);
-    color: white;
+    min-height: 100vh;
 }
 
-.App-link {
-    color: #61dafb;
+.sidebar {
+    width: 260px;
+    flex-shrink: 0;
 }
 
-@keyframes App-logo-spin {
-    from {
-        transform: rotate(0deg);
+.main-content {
+    flex: 1;
+    overflow-x: hidden;
+}
+
+/* Auth background */
+.auth-bg {
+    background-image: url('https://images.unsplash.com/photo-1759159347827-de3a54002de7?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2NzF8MHwxfHNlYXJjaHwxfHxhYnN0cmFjdCUyMGRhcmslMjB0ZWNobm9sb2d5JTIwZ2VvbWV0cmljJTIwYmFja2dyb3VuZHxlbnwwfHx8fDE3NjczMTIzMzR8MA&ixlib=rb-4.1.0&q=85');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+}
+
+/* Card hover effects */
+.card-hover {
+    transition: border-color 0.3s ease, transform 0.2s ease;
+}
+
+.card-hover:hover {
+    border-color: hsl(var(--primary) / 0.5);
+}
+
+/* Button interactions */
+.btn-scale {
+    transition: transform 0.2s ease;
+}
+
+.btn-scale:hover {
+    transform: scale(1.02);
+}
+
+.btn-scale:active {
+    transform: scale(0.98);
+}
+
+/* Table styles */
+.table-grid th,
+.table-grid td {
+    border-right: 1px solid hsl(var(--border) / 0.4);
+    border-bottom: 1px solid hsl(var(--border) / 0.4);
+}
+
+.table-grid th:last-child,
+.table-grid td:last-child {
+    border-right: none;
+}
+
+/* Status badges */
+.status-pending {
+    background-color: hsl(var(--alert-low) / 0.1);
+    color: hsl(var(--alert-low));
+    border: 1px solid hsl(var(--alert-low) / 0.3);
+}
+
+.status-paid {
+    background-color: hsl(var(--success) / 0.1);
+    color: hsl(var(--success));
+    border: 1px solid hsl(var(--success) / 0.3);
+}
+
+.status-overdue {
+    background-color: hsl(var(--alert-high) / 0.1);
+    color: hsl(var(--alert-high));
+    border: 1px solid hsl(var(--alert-high) / 0.3);
+}
+
+/* Bento grid layout */
+.bento-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1.5rem;
+}
+
+@media (max-width: 1280px) {
+    .bento-grid {
+        grid-template-columns: repeat(3, 1fr);
     }
-    to {
-        transform: rotate(360deg);
+}
+
+@media (max-width: 1024px) {
+    .bento-grid {
+        grid-template-columns: repeat(2, 1fr);
     }
+}
+
+@media (max-width: 768px) {
+    .bento-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .sidebar {
+        display: none;
+    }
+}
+
+/* Alert card glow */
+.alert-glow {
+    box-shadow: 0 0 20px hsl(var(--alert-medium) / 0.2);
+}
+
+/* Stat card */
+.stat-card {
+    position: relative;
+    overflow: hidden;
+}
+
+.stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, hsl(var(--primary)), transparent);
+}
+
+/* Loading spinner */
+.spinner {
+    width: 40px;
+    height: 40px;
+    border: 3px solid hsl(var(--border));
+    border-top-color: hsl(var(--primary));
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
 }
