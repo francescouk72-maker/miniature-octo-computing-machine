@@ -58,6 +58,31 @@ class TokenResponse(BaseModel):
     token_type: str = "bearer"
     user: UserResponse
 
+# Company Models (owner company)
+class CompanyBase(BaseModel):
+    name: str
+    email: Optional[EmailStr] = None
+    phone: Optional[str] = None  # telefono fisso
+    mobile: Optional[str] = None  # cellulare
+    address: Optional[str] = None
+    city: Optional[str] = None
+    cap: Optional[str] = None
+    piva: Optional[str] = None
+    codice_fiscale: Optional[str] = None
+    website: Optional[str] = None
+    logo_url: Optional[str] = None
+    notes: Optional[str] = None
+
+class CompanyUpdate(CompanyBase):
+    name: Optional[str] = None
+
+class CompanyResponse(CompanyBase):
+    model_config = ConfigDict(extra="ignore")
+    id: str
+    user_id: str
+    created_at: str
+    updated_at: str
+
 # Customer Models
 class CustomerBase(BaseModel):
     name: str
@@ -68,6 +93,7 @@ class CustomerBase(BaseModel):
     cap: Optional[str] = None
     piva: Optional[str] = None
     codice_fiscale: Optional[str] = None
+    website: Optional[str] = None
     notes: Optional[str] = None
 
 class CustomerCreate(CustomerBase):
@@ -82,6 +108,7 @@ class CustomerUpdate(BaseModel):
     cap: Optional[str] = None
     piva: Optional[str] = None
     codice_fiscale: Optional[str] = None
+    website: Optional[str] = None
     notes: Optional[str] = None
 
 class CustomerResponse(CustomerBase):
@@ -159,6 +186,8 @@ class TemplateResponse(BaseModel):
     services: List[dict]
     total_amount: float
     template_text: str
+    template_html: str
+    company: Optional[dict] = None
 
 # ==================== AUTH HELPERS ====================
 
