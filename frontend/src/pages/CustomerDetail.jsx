@@ -1,9 +1,20 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { customersAPI, servicesAPI } from '../lib/api';
+import { customersAPI, servicesAPI, catalogAPI } from '../lib/api';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { Button } from '../components/ui/button';
 import { Badge } from '../components/ui/badge';
+import { Input } from '../components/ui/input';
+import { Label } from '../components/ui/label';
+import { Calendar } from '../components/ui/calendar';
+import { Popover, PopoverContent, PopoverTrigger } from '../components/ui/popover';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '../components/ui/select';
 import { 
   Table, 
   TableBody, 
@@ -22,6 +33,14 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '../components/ui/alert-dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '../components/ui/dialog';
 import { 
   ArrowLeft, 
   Pencil, 
@@ -32,19 +51,36 @@ import {
   MapPin,
   FileText,
   Euro,
-  Calendar
+  CalendarIcon,
+  Save,
+  Loader2,
+  Package
 } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { it } from 'date-fns/locale';
 import { toast } from 'sonner';
+import { cn } from '../lib/utils';
 
 export const CustomerDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const [customer, setCustomer] = useState(null);
   const [services, setServices] = useState([]);
+  const [catalog, setCatalog] = useState([]);
   const [loading, setLoading] = useState(true);
   const [deleteServiceId, setDeleteServiceId] = useState(null);
+  
+  // Add service dialog
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [editingService, setEditingService] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [serviceDate, setServiceDate] = useState(null);
+  const [serviceForm, setServiceForm] = useState({
+    catalog_id: '',
+    name: '',
+    amount: '',
+    status: 'pending'
+  });
 
   useEffect(() => {
     loadData();
@@ -52,17 +88,95 @@ export const CustomerDetail = () => {
 
   const loadData = async () => {
     try {
-      const [customerRes, servicesRes] = await Promise.all([
+      const [customerRes, servicesRes, catalogRes] = await Promise.all([
         customersAPI.getOne(id),
-        servicesAPI.getAll(id)
+        servicesAPI.getAll(id),
+        catalogAPI.getAll()
       ]);
       setCustomer(customerRes.data);
       setServices(servicesRes.data);
+      setCatalog(catalogRes.data);
     } catch (error) {
       toast.error('Errore nel caricamento');
       navigate('/clienti');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleOpenServiceDialog = (service = null) => {
+    if (service) {
+      setEditingService(service);
+      setServiceForm({
+        catalog_id: service.catalog_id || '',
+        name: service.name,
+        amount: service.amount.toString(),
+        status: service.status
+      });
+      setServiceDate(parseISO(service.due_date));
+    } else {
+      setEditingService(null);
+      setServiceForm({
+        catalog_id: '',
+        name: '',
+        amount: '',
+        status: 'pending'
+      });
+      setServiceDate(null);
+    }
+    setDialogOpen(true);
+  };
+
+  const handleCatalogSelect = (catalogId) => {
+    const selected = catalog.find(c => c.id === catalogId);
+    if (selected) {
+      setServiceForm(prev => ({
+        ...prev,
+        catalog_id: catalogId,
+        name: selected.name,
+        amount: selected.default_price?.toString() || prev.amount
+      }));
+    }
+  };
+
+  const handleSaveService = async () => {
+    if (!serviceForm.name || !serviceForm.amount || !serviceDate) {
+      toast.error('Compila tutti i campi obbligatori');
+      return;
+    }
+
+    const amount = parseFloat(serviceForm.amount);
+    if (isNaN(amount) || amount <= 0) {
+      toast.error('Importo non valido');
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const payload = {
+        customer_id: id,
+        name: serviceForm.name,
+        amount: amount,
+        due_date: format(serviceDate, 'yyyy-MM-dd'),
+        status: serviceForm.status,
+        catalog_id: serviceForm.catalog_id || null,
+        recurring: false
+      };
+
+      if (editingService) {
+        await servicesAPI.update(editingService.id, payload);
+        toast.success('Servizio aggiornato');
+      } else {
+        await servicesAPI.create(payload);
+        toast.success('Servizio aggiunto');
+      }
+
+      setDialogOpen(false);
+      loadData();
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Errore nel salvataggio');
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -199,24 +313,20 @@ export const CustomerDetail = () => {
                 Totale da incassare: <span className="font-mono font-semibold text-primary">€{totalPending.toLocaleString('it-IT', { minimumFractionDigits: 2 })}</span>
               </p>
             </div>
-            <Link to={`/clienti/${id}/servizio/nuovo`}>
-              <Button size="sm" data-testid="add-service-btn">
-                <Plus className="mr-2 h-4 w-4" />
-                Aggiungi
-              </Button>
-            </Link>
+            <Button size="sm" onClick={() => handleOpenServiceDialog()} data-testid="add-service-btn">
+              <Plus className="mr-2 h-4 w-4" />
+              Aggiungi
+            </Button>
           </CardHeader>
           <CardContent>
             {services.length === 0 ? (
               <div className="text-center py-8 text-muted-foreground">
                 <FileText className="h-12 w-12 mx-auto mb-3 opacity-50" />
                 <p>Nessun servizio registrato</p>
-                <Link to={`/clienti/${id}/servizio/nuovo`}>
-                  <Button className="mt-4" size="sm" data-testid="empty-add-service-btn">
-                    <Plus className="mr-2 h-4 w-4" />
-                    Aggiungi Servizio
-                  </Button>
-                </Link>
+                <Button className="mt-4" size="sm" onClick={() => handleOpenServiceDialog()} data-testid="empty-add-service-btn">
+                  <Plus className="mr-2 h-4 w-4" />
+                  Aggiungi Servizio
+                </Button>
               </div>
             ) : (
               <div className="rounded-lg border border-border overflow-hidden">
@@ -259,7 +369,7 @@ export const CustomerDetail = () => {
                             <Button
                               variant="ghost"
                               size="icon"
-                              onClick={() => navigate(`/clienti/${id}/servizio/${service.id}/modifica`)}
+                              onClick={() => handleOpenServiceDialog(service)}
                               data-testid={`edit-service-${index}`}
                             >
                               <Pencil className="h-4 w-4" />
@@ -284,6 +394,153 @@ export const CustomerDetail = () => {
           </CardContent>
         </Card>
       </div>
+
+      {/* Add/Edit Service Dialog */}
+      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>
+              {editingService ? 'Modifica Servizio' : 'Aggiungi Servizio'}
+            </DialogTitle>
+            <DialogDescription>
+              {editingService 
+                ? 'Modifica i dettagli del servizio'
+                : 'Seleziona un servizio dal catalogo o inserisci manualmente'
+              }
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4 py-4">
+            {/* Catalog Dropdown */}
+            <div className="space-y-2">
+              <Label>Seleziona dal Catalogo</Label>
+              <Select
+                value={serviceForm.catalog_id}
+                onValueChange={handleCatalogSelect}
+              >
+                <SelectTrigger className="bg-input/50" data-testid="catalog-select">
+                  <SelectValue placeholder="Scegli un servizio..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {catalog.map(item => (
+                    <SelectItem key={item.id} value={item.id}>
+                      <div className="flex items-center gap-2">
+                        <Package className="h-4 w-4" />
+                        <span>{item.name}</span>
+                        {item.default_price && (
+                          <span className="text-muted-foreground font-mono text-sm ml-2">
+                            €{item.default_price.toLocaleString('it-IT', { minimumFractionDigits: 2 })}
+                          </span>
+                        )}
+                      </div>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {catalog.length === 0 && (
+                <p className="text-xs text-muted-foreground">
+                  Nessun servizio nel catalogo. <Link to="/servizi" className="text-primary hover:underline">Crea servizi</Link>
+                </p>
+              )}
+            </div>
+
+            {/* Service Name */}
+            <div className="space-y-2">
+              <Label htmlFor="serviceName">Nome Servizio *</Label>
+              <Input
+                id="serviceName"
+                value={serviceForm.name}
+                onChange={(e) => setServiceForm(prev => ({ ...prev, name: e.target.value }))}
+                placeholder="Nome del servizio"
+                className="bg-input/50"
+                data-testid="service-name-input"
+              />
+            </div>
+
+            {/* Amount */}
+            <div className="space-y-2">
+              <Label htmlFor="serviceAmount">Costo (€) *</Label>
+              <Input
+                id="serviceAmount"
+                type="number"
+                step="0.01"
+                min="0"
+                value={serviceForm.amount}
+                onChange={(e) => setServiceForm(prev => ({ ...prev, amount: e.target.value }))}
+                placeholder="0.00"
+                className="bg-input/50 font-mono"
+                data-testid="service-amount-input"
+              />
+            </div>
+
+            {/* Due Date */}
+            <div className="space-y-2">
+              <Label>Data Scadenza *</Label>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    className={cn(
+                      "w-full justify-start text-left font-normal bg-input/50",
+                      !serviceDate && "text-muted-foreground"
+                    )}
+                    data-testid="service-date-trigger"
+                  >
+                    <CalendarIcon className="mr-2 h-4 w-4" />
+                    {serviceDate ? format(serviceDate, 'dd MMMM yyyy', { locale: it }) : 'Seleziona data'}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="start">
+                  <Calendar
+                    mode="single"
+                    selected={serviceDate}
+                    onSelect={setServiceDate}
+                    locale={it}
+                    initialFocus
+                  />
+                </PopoverContent>
+              </Popover>
+            </div>
+
+            {/* Status */}
+            <div className="space-y-2">
+              <Label>Stato</Label>
+              <Select
+                value={serviceForm.status}
+                onValueChange={(value) => setServiceForm(prev => ({ ...prev, status: value }))}
+              >
+                <SelectTrigger className="bg-input/50" data-testid="service-status-select">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="pending">In attesa</SelectItem>
+                  <SelectItem value="paid">Pagato</SelectItem>
+                  <SelectItem value="overdue">Scaduto</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDialogOpen(false)}>
+              Annulla
+            </Button>
+            <Button onClick={handleSaveService} disabled={saving} data-testid="save-service-btn">
+              {saving ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Salvataggio...
+                </>
+              ) : (
+                <>
+                  <Save className="mr-2 h-4 w-4" />
+                  {editingService ? 'Aggiorna' : 'Aggiungi'}
+                </>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Delete Service Dialog */}
       <AlertDialog open={!!deleteServiceId} onOpenChange={() => setDeleteServiceId(null)}>
