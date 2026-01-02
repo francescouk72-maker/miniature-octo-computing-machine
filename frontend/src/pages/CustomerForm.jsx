@@ -237,6 +237,20 @@ export const CustomerForm = () => {
               </div>
             </div>
 
+            {/* Website */}
+            <div className="space-y-2">
+              <Label htmlFor="website">Sito Web</Label>
+              <Input
+                id="website"
+                name="website"
+                value={formData.website}
+                onChange={handleChange}
+                placeholder="www.esempio.it"
+                className="bg-input/50"
+                data-testid="website-input"
+              />
+            </div>
+
             {/* Notes */}
             <div className="space-y-2">
               <Label htmlFor="notes">Note</Label>
