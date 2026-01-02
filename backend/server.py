@@ -659,6 +659,12 @@ async def generate_template(request: TemplateRequest, current_user: dict = Depen
     if not customer:
         raise HTTPException(status_code=404, detail="Cliente non trovato")
     
+    # Get company info
+    company = await db.companies.find_one(
+        {"user_id": current_user["id"]},
+        {"_id": 0}
+    )
+    
     # Get pending services for this customer
     today = datetime.now(timezone.utc).date()
     alert_date = today + timedelta(days=15)
@@ -695,7 +701,26 @@ async def generate_template(request: TemplateRequest, current_user: dict = Depen
         for s in expiring_services
     ])
     
-    template_text = f"""Gentile {customer['name']},
+    # Company header for text
+    company_header = ""
+    if company:
+        company_header = f"""{company.get('name', '')}
+{company.get('address', '')} - {company.get('cap', '')} {company.get('city', '')}
+"""
+        if company.get('phone'):
+            company_header += f"Tel: {company['phone']} "
+        if company.get('mobile'):
+            company_header += f"Cell: {company['mobile']}"
+        company_header += "\n"
+        if company.get('email'):
+            company_header += f"Email: {company['email']}\n"
+        if company.get('website'):
+            company_header += f"Web: {company['website']}\n"
+        if company.get('piva'):
+            company_header += f"P.IVA: {company['piva']}\n"
+        company_header += "\n" + "="*50 + "\n\n"
+    
+    template_text = f"""{company_header}Gentile {customer['name']},
 
 Le ricordiamo che i seguenti servizi sono in scadenza:
 
@@ -709,12 +734,101 @@ Per qualsiasi informazione, non esiti a contattarci.
 
 Cordiali saluti"""
     
+    if company:
+        template_text += f"\n{company.get('name', '')}"
+    
+    # Generate HTML template
+    logo_html = ""
+    if company and company.get('logo_url'):
+        logo_html = f'<img src="{company["logo_url"]}" alt="Logo" style="max-height: 80px; max-width: 200px; margin-bottom: 10px;">'
+    
+    company_html = ""
+    if company:
+        company_html = f"""
+        <div style="border-bottom: 2px solid #22c55e; padding-bottom: 20px; margin-bottom: 20px;">
+            {logo_html}
+            <h2 style="margin: 0; color: #1a1a1a;">{company.get('name', '')}</h2>
+            <p style="margin: 5px 0; color: #666;">
+                {company.get('address', '')} - {company.get('cap', '')} {company.get('city', '')}
+            </p>
+            <p style="margin: 5px 0; color: #666;">
+                {f"Tel: {company['phone']}" if company.get('phone') else ''} 
+                {f" | Cell: {company['mobile']}" if company.get('mobile') else ''}
+            </p>
+            <p style="margin: 5px 0; color: #666;">
+                {f"Email: {company['email']}" if company.get('email') else ''} 
+                {f" | Web: {company['website']}" if company.get('website') else ''}
+            </p>
+            {f"<p style='margin: 5px 0; color: #666;'>P.IVA: {company['piva']}</p>" if company.get('piva') else ''}
+        </div>
+        """
+    
+    services_html = "".join([
+        f"""<tr>
+            <td style="padding: 10px; border-bottom: 1px solid #eee;">{s['name']}</td>
+            <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: right;">{s['due_date'][:10]}</td>
+            <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: right; font-weight: bold;">€{s['amount']:.2f}</td>
+        </tr>"""
+        for s in expiring_services
+    ])
+    
+    template_html = f"""
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <meta charset="UTF-8">
+        <style>
+            body {{ font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px; }}
+            .header {{ background: #f8f9fa; padding: 20px; border-radius: 8px; margin-bottom: 20px; }}
+            .total {{ background: #22c55e; color: white; padding: 15px; border-radius: 8px; text-align: center; margin: 20px 0; }}
+            table {{ width: 100%; border-collapse: collapse; }}
+            th {{ background: #f1f5f9; padding: 10px; text-align: left; }}
+        </style>
+    </head>
+    <body>
+        <div class="header">
+            {company_html}
+        </div>
+        
+        <p>Gentile <strong>{customer['name']}</strong>,</p>
+        
+        <p>Le ricordiamo che i seguenti servizi sono in scadenza:</p>
+        
+        <table>
+            <thead>
+                <tr>
+                    <th>Servizio</th>
+                    <th style="text-align: right;">Scadenza</th>
+                    <th style="text-align: right;">Importo</th>
+                </tr>
+            </thead>
+            <tbody>
+                {services_html}
+            </tbody>
+        </table>
+        
+        <div class="total">
+            <strong>TOTALE DOVUTO: €{total_amount:.2f}</strong>
+        </div>
+        
+        <p>La preghiamo di provvedere al pagamento entro la data di scadenza indicata.</p>
+        
+        <p>Per qualsiasi informazione, non esiti a contattarci.</p>
+        
+        <p>Cordiali saluti,<br>
+        {f"<strong>{company['name']}</strong>" if company else ''}</p>
+    </body>
+    </html>
+    """
+    
     return TemplateResponse(
         customer_name=customer["name"],
         customer_email=customer["email"],
         services=expiring_services,
         total_amount=total_amount,
-        template_text=template_text
+        template_text=template_text,
+        template_html=template_html,
+        company=company
     )
 
 @api_router.get("/template/preview/{customer_id}", response_model=TemplateResponse)
